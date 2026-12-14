@@ -1,0 +1,53 @@
+name: Initialize React Vite App
+
+on:
+  workflow_dispatch:
+    inputs:
+      template:
+        description: 'Vite template (react or react-ts)'
+        required: true
+        default: 'react'
+        type: choice
+        options:
+          - react
+          - react-ts
+      node_version:
+        description: 'Node.js version'
+        required: true
+        default: '22'
+
+permissions:
+  contents: write
+
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+
+      - name: Scaffold React Vite project
+        run: |
+          # Create the app in a temporary folder without interactive prompts
+          npx --yes create-vite@latest temp-app -- --template ${{ inputs.template }} --no-interactive
+          
+          # Move files to the root directory (overwriting README if needed)
+          shopt -s dotglob
+          mv -f temp-app/* .
+          rmdir temp-app
+
+      - name: Install dependencies (Generates package-lock.json)
+        run: npm install
+
+      - name: Commit and push to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add .
+          git commit -m "Initialize React Vite (${{ inputs.template }}) project"
+          git push
